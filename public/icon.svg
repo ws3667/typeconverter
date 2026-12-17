@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#18181B"/>
+  <rect x="24" y="24" width="464" height="440" rx="96" fill="#232327"/>
+  <text x="178" y="318" font-family="IBM Plex Sans Thai, Noto Sans Thai, sans-serif" font-size="200" font-weight="600" fill="#F7F7F5" text-anchor="middle">ก</text>
+  <text x="352" y="318" font-family="IBM Plex Sans, Helvetica, Arial, sans-serif" font-size="200" font-weight="600" fill="#7C9BFF" text-anchor="middle">A</text>
+</svg>

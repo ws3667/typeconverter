@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>TypeConverter · แก้ข้อความที่พิมพ์ผิดภาษา</title>
+    <meta name="description" content="พิมพ์ไทยแต่ลืมเปลี่ยนภาษา? วางข้อความแล้วแก้เป็นภาษาที่ถูกทันที ทั้งไทย→อังกฤษ และอังกฤษ→ไทย ทำงานในเครื่อง ไม่ส่งข้อมูลออกไป" />
+    <meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap"
+    />
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      try {
+        const t = localStorage.getItem('tc.theme');
+        if (t) document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#input" data-i18n="skip">ข้ามไปที่ช่องพิมพ์</a>
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><span>ก</span><span>A</span></span>
+        <div>
+          <h1>TypeConverter</h1>
+          <p class="tagline" data-i18n="tagline">แก้ข้อความที่พิมพ์ผิดภาษา ในคลิกเดียว</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="lang" type="button" aria-label="Switch to English" title="Switch to English">EN</button>
+        <button class="icon-btn" id="theme" type="button" aria-label="สลับธีม" data-i18n-label="theme">
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="card">
+      <div class="toolbar">
+        <div class="seg" role="radiogroup" aria-label="ทิศทางการแปลง" data-i18n-label="modeGroup">
+          <button role="radio" type="button" data-mode="auto" aria-checked="true" data-i18n="modeAuto">อัตโนมัติ</button>
+          <button role="radio" type="button" data-mode="en-th" aria-checked="false">EN → ไทย</button>
+          <button role="radio" type="button" data-mode="th-en" aria-checked="false">ไทย → EN</button>
+        </div>
+        <span class="layout-note" data-i18n="layoutNote">แป้นเกษมณี</span>
+      </div>
+
+      <div class="panes">
+        <section class="pane">
+          <label for="input" class="pane-label" data-i18n="inputLabel">ข้อความที่พิมพ์ผิด</label>
+          <textarea
+            id="input"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            placeholder="วางหรือพิมพ์ที่นี่ เช่น l;ylfu"
+            data-i18n-placeholder="inputPlaceholder"
+          ></textarea>
+          <div class="pane-foot">
+            <span class="hint" data-i18n="clearHint">Esc ล้าง</span>
+            <button class="ghost" id="clear" type="button" data-i18n="clear">ล้าง</button>
+          </div>
+        </section>
+
+        <button class="swap" id="swap" type="button" aria-label="ใช้ผลลัพธ์เป็นต้นฉบับ" data-i18n-label="swap" title="ใช้ผลลัพธ์เป็นต้นฉบับ">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3" /></svg>
+        </button>
+
+        <section class="pane pane-out">
+          <div class="pane-label" id="out-label" data-i18n="outputLabel">ผลลัพธ์</div>
+          <div id="output" class="output" aria-labelledby="out-label" aria-live="polite"></div>
+          <div class="empty" id="empty">
+            <p data-i18n="emptyTitle">ลองตัวอย่าง</p>
+            <div class="chips">
+              <button type="button" class="chip" data-example="l;ylfu8iy[">l;ylfu8iy[</button>
+              <button type="button" class="chip" data-example="้ำสสน ไนพสก">้ำสสน ไนพสก</button>
+              <button type="button" class="chip" data-example="-v[86I,kd8iy[ see you tomorrow">-v[86I,kd8iy[ see you tomorrow</button>
+            </div>
+          </div>
+          <div class="pane-foot">
+            <span class="status" id="status" role="status"></span>
+            <button class="primary" id="copy" type="button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h8" /></svg>
+              <span data-i18n="copy">คัดลอก</span>
+              <kbd id="copy-kbd">⌘↵</kbd>
+            </button>
+          </div>
+        </section>
+      </div>
+      <p class="tip" data-i18n="tip">คลิกคำที่ไฮไลต์เพื่อสลับกลับเป็นแบบเดิม</p>
+    </main>
+
+    <section class="explain">
+      <div>
+        <h2 data-i18n="how1t">พิมพ์ผิดภาษา? ไม่ต้องพิมพ์ใหม่</h2>
+        <p data-i18n="how1">ลืมกดเปลี่ยนภาษาแล้วได้ <code>l;ylfu</code> แทน <code>สวัสดี</code>? วางลงไป เราดูจากตำแหน่งปุ่มบนแป้นพิมพ์แล้วแปลงกลับให้</p>
+      </div>
+      <div>
+        <h2 data-i18n="how2t">รู้เองว่าคำไหนผิด</h2>
+        <p data-i18n="how2">โหมดอัตโนมัติเช็กกฎการเขียนภาษาไทยและพจนานุกรม จึงแก้เฉพาะคำที่ผิด คำที่ถูกอยู่แล้ว ลิงก์ และตัวเลขจะไม่ถูกแตะ</p>
+      </div>
+      <div>
+        <h2 data-i18n="how3t">ข้อความอยู่ในเครื่องคุณ</h2>
+        <p data-i18n="how3">ทุกอย่างทำงานในเบราว์เซอร์ ไม่ส่งข้อความไปที่ไหน และใช้งานออฟไลน์ได้ แอปสำหรับ Mac และ Windows ที่แก้ได้ทุกโปรแกรมด้วยปุ่มลัดกำลังจะมา</p>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>TypeConverter</span>
+      <span aria-hidden="true">·</span>
+      <span data-i18n="footer">ทำงานในเครื่อง ไม่เก็บข้อมูล</span>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
