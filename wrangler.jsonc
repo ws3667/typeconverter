@@ -1,11 +1,15 @@
 {
   // Cloudflare Workers static-assets site. Build with `npm run build`, deploy with `npx wrangler deploy`.
+  // The Worker runs first on every request to serve robots.txt and turn away AI crawlers.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "typeconverter",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
   },
   "routes": [{ "pattern": "typeconverter.gammahouse.net", "custom_domain": true }]
 }

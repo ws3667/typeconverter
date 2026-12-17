@@ -29,7 +29,7 @@ npm run build   # static site in dist/
 
 ## Deploy (Cloudflare Workers, static assets)
 
-`wrangler.jsonc` serves `dist/` and binds the custom domain `typeconverter.gammahouse.net` (the `gammahouse.net` zone must be in the same Cloudflare account).
+`worker/index.ts` runs first on every request: it serves `robots.txt` (AI crawlers disallowed) and answers known AI crawlers with 403. Every page also sends `noindex`. `wrangler.jsonc` serves `dist/` and binds the custom domain `typeconverter.gammahouse.net` (the `gammahouse.net` zone must be in the same Cloudflare account).
 
 - **Git-connected (recommended):** Cloudflare dashboard → Workers & Pages → Create → Import a repository → pick this repo. Build command `npm run build`, deploy command `npx wrangler deploy`. Every push to `main` deploys.
 - **Manual:** `npx wrangler login && npm run deploy`.
