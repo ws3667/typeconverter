@@ -5,6 +5,8 @@ Fix text typed on the wrong keyboard layout, Thai ⇄ English.
 
 This is the web converter (phase 0 of the plan). A Mac/Windows tray app that fixes text in any program with one hotkey comes next and will reuse `src/engine`.
 
+For architecture, known issues and how to change things, see the [technical guide](docs/TECHNICAL.md).
+
 ## How it works
 
 - **Mapping:** characters are mapped by physical key position between US QWERTY and Thai Kedmanee (TIS 820-2538 / Windows KBDTH0). See `src/engine/layouts.ts`.
