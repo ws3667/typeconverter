@@ -300,6 +300,8 @@ $('theme').addEventListener('click', () => {
 });
 
 // ---------- start ----------
+// The copyright line at the bottom shows the current year.
+$('year').textContent = String(new Date().getFullYear());
 modeButtons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === mode)));
 applyLang();
 run();
