@@ -119,10 +119,20 @@ This shows how well correct words are left alone. It does not measure how many m
 - **Shortcuts:** Ctrl/⌘+Enter copies, Esc clears.
 - **Copyright line** stays in English in both languages. Its year is filled in at load.
 
+### Offline use
+
+`public/sw.js` makes the site work offline after one visit.
+
+- **Pages** come from the network first. Each successful load refreshes the saved copy. The JavaScript and CSS files that page uses are saved before the page itself, so the two always match.
+- **Word lists, hashed files, icons and fonts** come from the cache first.
+- **Raise `CACHE` (now `tc-v2`)** after changing a word list or an icon. Otherwise returning users keep the old file.
+- Cache lookups ignore the `Vary` header. Without that, saved JavaScript is not found on servers that send `Vary: Origin`, such as `vite preview`.
+- The service worker runs only in production builds. To test it, use `npm run build && npm run preview`, load the page once, then go offline in the browser's developer tools.
+
 ## Hosting
 
 - Cloudflare builds the GitHub repo. **Every push to `main` deploys to the live site.** Build command `npm run build`, deploy command `npx wrangler deploy`.
-- There is no CI, so tests do not run before a deploy. Run `npm test` before merging.
+- Pull requests get a Cloudflare build and preview (`npx wrangler preview`), which needs the `previews` block in `wrangler.jsonc`. It runs the type check and build, but not the tests. Run `npm test` before merging.
 - `run_worker_first` sends every request through the Worker. Without it, crawler blocking would not cover static files.
 
 ### Search engines and AI bots
@@ -141,18 +151,13 @@ robots.txt still allows ordinary crawlers on purpose: a search engine has to ope
 
 ## Known issues and limits
 
-Found while writing this guide, in a production build tested with Chromium:
-
-- **Offline needs two visits.** The service worker does not cache the JavaScript and CSS on the first visit. Going offline after one visit shows the page, but it does not convert. After a second load it works.
-- **The offline page goes stale.** The saved copy of the page is not refreshed on later visits, so offline users keep the version from when the service worker was installed. The likely cause is that `sw.js` calls `res.clone()` too late, after the response is already in use. Cloning before `caches.open` should fix it.
-
 By design, or not handled yet:
 
-- **Word list updates need a cache bump.** Word lists are served from the cache first. After changing one, raise `CACHE` in `sw.js` (`tc-v1`), or returning users keep the old list.
 - Only Kedmanee is supported. The macOS Thai layout has not been compared with the Windows table.
 - Single characters are never fixed from English to Thai.
 - Very short words can be missed: `dH` (ก็) stays as it is.
 - A mistyped word stuck to a correct one in the same script is treated as one word: `l;ylfuiPhone` is not fixed.
+- Offline, text uses system fonts until the web fonts have been loaded on a second visit.
 - Tests cover the engine only, not the UI, Worker or service worker.
 
 ## How to make common changes
@@ -187,6 +192,8 @@ Newest first. One line for each change that affects how the app works.
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Fixed offline use: it works after one visit, and the saved page updates after each deploy |
+| 2026-12-25 | Enabled Cloudflare previews for pull requests |
 | 2026-12-25 | Added this guide and the rule to keep it updated |
 | 2026-12-25 | Added the Gamma House copyright line |
 | 2026-12-17 | Added the Worker that blocks AI crawlers |

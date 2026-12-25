@@ -14,5 +14,5 @@ Describe the code as it is now. Planned work goes under Status or is marked as p
 
 ## Before merging
 
-- Run `npm test` and `npm run build`. There is no CI, and every push to `main` deploys to the live site.
+- Run `npm test` and `npm run build`. Cloudflare builds pull requests but does not run the tests, and every push to `main` deploys to the live site.
 - Keep `src/engine` free of DOM and network code, because the desktop app will reuse it.
