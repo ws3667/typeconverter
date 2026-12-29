@@ -27,6 +27,13 @@ export default {
         headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex, noai, noimageai' },
       });
     }
-    return env.ASSETS.fetch(req);
+    const res = await env.ASSETS.fetch(req);
+    // The single-page fallback answers a missing file with the page and a 200. Say 404 instead,
+    // so no browser or service worker stores the page as a script or a word list.
+    const isFile = /^\/(assets|dict)\//.test(url.pathname);
+    if (isFile && (res.headers.get('content-type') ?? '').includes('text/html')) {
+      return new Response('Not found\n', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, noai, noimageai' } });
+    }
+    return res;
   },
 };

@@ -73,7 +73,8 @@ export function isValidThai(s: string): boolean {
         } else if (prev !== 'cons' && prev !== 'tone') return false;
         break;
       case 'repeat':
-        if (prev === null || prev === 'lead') return false;
+        // ๆ may stand alone: the standard spelling puts a space before it.
+        if (prev === 'lead') return false;
         break;
       case 'other':
         // Thai digits, ฯ, ฿: fine on their own, but not straight after a leading vowel.
@@ -86,14 +87,27 @@ export function isValidThai(s: string): boolean {
   return prev !== 'lead';
 }
 
-/** Share of a Thai string that a dictionary can cover with whole words (0..1). */
-export function dictCoverage(s: string, dict: ReadonlySet<string> | null, maxLen = 20): number {
+/** Undo spelling-order slips that readers do not notice: split ำ, เเ for แ, a tone
+ * mark typed before its vowel, doubled marks, and stretched vowels (จ้าาา). */
+export function normalizeThai(s: string): string {
+  return s
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/เเ/g, 'แ')
+    .replace(/([ะาำัิ-ฺ็-์])\1+/g, '$1')
+    .replace(/ํ([่-๋]?)า/g, '$1ำ')
+    .replace(/([่-๋])([ัิ-ฺ็])/g, '$2$1')
+    .replace(/([ำา])([่-๋])/g, '$2$1');
+}
+
+/** Share of a Thai string that a dictionary can cover with whole words (0..1).
+ * Words shorter than `minLen` do not count. */
+export function dictCoverage(s: string, dict: ReadonlySet<string> | null, minLen = 2, maxLen = 20): number {
   if (!dict || s.length === 0) return 0;
   const n = s.length;
   const best = new Array<number>(n + 1).fill(0);
   for (let i = 1; i <= n; i++) {
     best[i] = best[i - 1]; // character i-1 left uncovered
-    for (let len = 2; len <= Math.min(maxLen, i); len++) {
+    for (let len = minLen; len <= Math.min(maxLen, i); len++) {
       if (dict.has(s.slice(i - len, i))) best[i] = Math.max(best[i], best[i - len] + len);
     }
   }
