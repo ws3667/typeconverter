@@ -15,13 +15,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
+      crossorigin
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap"
     />
     <script>
       // Apply the saved theme before first paint to avoid a flash.
       try {
         const t = localStorage.getItem('tc.theme');
-        if (t) document.documentElement.dataset.theme = t;
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch {}
     </script>
   </head>
@@ -48,8 +49,8 @@
       <div class="toolbar">
         <div class="seg" role="radiogroup" aria-label="ทิศทางการแปลง" data-i18n-label="modeGroup">
           <button role="radio" type="button" data-mode="auto" aria-checked="true" data-i18n="modeAuto">อัตโนมัติ</button>
-          <button role="radio" type="button" data-mode="en-th" aria-checked="false">EN → ไทย</button>
-          <button role="radio" type="button" data-mode="th-en" aria-checked="false">ไทย → EN</button>
+          <button role="radio" type="button" data-mode="en-th" aria-checked="false" tabindex="-1">EN → ไทย</button>
+          <button role="radio" type="button" data-mode="th-en" aria-checked="false" tabindex="-1">ไทย → EN</button>
         </div>
         <span class="layout-note" data-i18n="layoutNote">แป้นเกษมณี</span>
       </div>

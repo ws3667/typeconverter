@@ -31,6 +31,7 @@ const STRINGS = {
     langLabel: 'Switch to English',
     fixed: (n: number) => `แก้ ${n} คำ`,
     looksRight: 'ดูถูกต้องแล้ว ไม่ต้องแก้',
+    noChange: 'ไม่มีคำที่ถูกเปลี่ยน',
     dirEnTh: 'EN → ไทย',
     dirThEn: 'ไทย → EN',
     dirMixed: 'ทั้งสองทาง',
@@ -65,6 +66,7 @@ const STRINGS = {
     langLabel: 'เปลี่ยนเป็นภาษาไทย',
     fixed: (n: number) => `Fixed ${n} word${n === 1 ? '' : 's'}`,
     looksRight: 'Looks right already',
+    noChange: 'No words changed',
     dirEnTh: 'EN → Thai',
     dirThEn: 'Thai → EN',
     dirMixed: 'both ways',
@@ -105,10 +107,18 @@ const store = {
   },
 };
 
-let lang: Lang = (store.get('lang') as Lang) || 'th';
-let mode: Mode = (store.get('mode') as Mode) || 'auto';
+// Saved values can be stale or edited by hand, so anything unknown falls back to the default.
+const savedMode = store.get('mode');
+let lang: Lang = store.get('lang') === 'en' ? 'en' : 'th';
+let mode: Mode = savedMode === 'en-th' || savedMode === 'th-en' ? savedMode : 'auto';
 let dict: Dictionaries = { th: null, en: null };
 let result: Result | null = null;
+/** How many words the converter itself changed, before the user's own flips. */
+let found = 0;
+// The user's flips: segment index -> applied. Tokenising does not depend on the word lists,
+// so an index still means the same word after they load.
+const choices = new Map<number, boolean>();
+let choicesFor = '';
 
 // ---------- dictionaries (lazy, ~300 KB gzipped) ----------
 async function loadList(name: string): Promise<Set<string>> {
@@ -157,6 +167,7 @@ function applyLang() {
 
 function render() {
   const s = t();
+  const focused = output.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.i : undefined;
   output.textContent = '';
   const has = !!result && input.value.length > 0;
   empty.hidden = has;
@@ -184,10 +195,11 @@ function render() {
     frag.append(b);
   });
   output.append(frag);
+  if (focused !== undefined) focusWord(focused);
 
   const n = result.changedCount;
   if (n === 0) {
-    status.textContent = s.looksRight;
+    status.textContent = mode === 'auto' && found === 0 ? s.looksRight : s.noChange;
     status.className = 'status';
   } else {
     const dir = result.direction === 'en-th' ? s.dirEnTh : result.direction === 'th-en' ? s.dirThEn : s.dirMixed;
@@ -196,15 +208,40 @@ function render() {
   }
 }
 
+function focusWord(i: string) {
+  output.querySelector<HTMLButtonElement>(`button.w[data-i="${i}"]`)?.focus();
+}
+
 function run() {
+  // Flips belong to one text in one mode; a reconversion of the same pair keeps them.
+  const key = `${mode}\n${input.value}`;
+  if (key !== choicesFor) choices.clear();
+  choicesFor = key;
   result = input.value ? convert(input.value, mode, dict) : null;
+  if (result) {
+    found = result.changedCount;
+    for (const [i, applied] of choices) {
+      const seg = result.segments[i];
+      seg.applied = applied && seg.alt !== seg.original;
+    }
+    result = summarize(result.segments);
+  }
   render();
+}
+
+/** Marks the chosen mode. Only it is a tab stop; arrow keys reach the others. */
+function showMode() {
+  modeButtons.forEach((b) => {
+    const on = b.dataset.mode === mode;
+    b.setAttribute('aria-checked', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
 }
 
 function setMode(m: Mode) {
   mode = m;
   store.set('mode', m);
-  modeButtons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
+  showMode();
   run();
 }
 
@@ -232,21 +269,28 @@ input.addEventListener('input', run);
 output.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button.w');
   if (!b || !result) return;
-  const seg = result.segments[Number(b.dataset.i)];
+  // Dragging to select text also ends in a click; that is not a flip. Keyboard clicks have detail 0.
+  const selection = getSelection();
+  if (e.detail > 0 && selection && !selection.isCollapsed && selection.containsNode(output, true)) return;
+  const i = b.dataset.i!;
+  const seg = result.segments[Number(i)];
   seg.applied = !seg.applied;
+  choices.set(Number(i), seg.applied);
   result = summarize(result.segments);
-  const i = b.dataset.i;
   render();
-  output.querySelector<HTMLButtonElement>(`button.w[data-i="${i}"]`)?.focus();
+  // Safari does not focus a clicked button by itself.
+  focusWord(i);
 });
 
 modeButtons.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode as Mode)));
 // Arrow keys move between radio options.
 $('input').closest('main')!.querySelector('.seg')!.addEventListener('keydown', (e) => {
   const ke = e as KeyboardEvent;
-  if (ke.key !== 'ArrowRight' && ke.key !== 'ArrowLeft') return;
+  const step = ke.key === 'ArrowRight' || ke.key === 'ArrowDown' ? 1 : ke.key === 'ArrowLeft' || ke.key === 'ArrowUp' ? -1 : 0;
+  // With a modifier held, arrows belong to the browser (back, scroll to top).
+  if (!step || ke.altKey || ke.ctrlKey || ke.metaKey) return;
   const i = modeButtons.findIndex((b) => b.dataset.mode === mode);
-  const next = modeButtons[(i + (ke.key === 'ArrowRight' ? 1 : modeButtons.length - 1)) % modeButtons.length];
+  const next = modeButtons[(i + step + modeButtons.length) % modeButtons.length];
   setMode(next.dataset.mode as Mode);
   next.focus();
   e.preventDefault();
@@ -302,7 +346,7 @@ $('theme').addEventListener('click', () => {
 // ---------- start ----------
 // The copyright line at the bottom shows the current year.
 $('year').textContent = String(new Date().getFullYear());
-modeButtons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === mode)));
+showMode();
 applyLang();
 run();
 input.focus();

@@ -343,6 +343,9 @@ textarea::placeholder {
   cursor: pointer;
   white-space: pre-wrap;
   text-align: inherit;
+  /* Words are buttons, but a drag across the result must still select them. */
+  -webkit-user-select: text;
+  user-select: text;
   transition: background var(--dur-fast) var(--ease-out);
 }
 .output .w.on {
